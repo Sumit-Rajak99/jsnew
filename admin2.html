@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BookMyShow Super Admin Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    /* ---- Reset & Theme ---- */
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Poppins", sans-serif; }
+    body {
+      background: linear-gradient(120deg, #0f1016, #1a1d29);
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 40px;
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    header h1 { font-size: 1.5rem; color: #ff204e; letter-spacing: 1px; }
+    .search input {
+      background: rgba(255, 255, 255, 0.1);
+      border: none;
+      padding: 10px 15px;
+      border-radius: 8px;
+      color: #fff;
+      outline: none;
+      width: 220px;
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: 250px 1fr;
+      gap: 20px;
+      padding: 20px;
+      flex: 1;
+    }
+
+    /* ---- Sidebar ---- */
+    aside {
+      background: rgba(255, 255, 255, 0.04);
+      backdrop-filter: blur(8px);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      height: fit-content;
+    }
+    aside h2 {
+      font-size: 1rem;
+      margin-bottom: 10px;
+      color: #aaa;
+    }
+    nav a {
+      text-decoration: none;
+      color: #ccc;
+      padding: 10px;
+      border-radius: 10px;
+      display: block;
+      transition: 0.2s;
+    }
+    nav a:hover, nav a.active {
+      background: linear-gradient(90deg, #ff204e, #ff6699);
+      color: #fff;
+    }
+
+    /* ---- Dashboard ---- */
+    .dashboard {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 15px;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 14px;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 0 12px rgba(255, 255, 255, 0.03);
+    }
+    .card h3 { font-size: 0.9rem; color: #aaa; margin-bottom: 8px; }
+    .card .value { font-size: 1.4rem; font-weight: 600; color: #ff6699; }
+
+    /* ---- Chart ---- */
+    .chart-box {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 16px;
+      padding: 20px;
+    }
+
+    /* ---- Heat Map ---- */
+    .heatmap {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 16px;
+      padding: 20px;
+    }
+    .venue {
+      margin-bottom: 12px;
+    }
+    .venue-name {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      color: #ccc;
+      margin-bottom: 4px;
+    }
+    .bar {
+      height: 10px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+    .fill {
+      height: 100%;
+      border-radius: 6px;
+      background: linear-gradient(90deg, #ff204e, #ff6699);
+      width: 0%;
+      transition: width 1s ease;
+    }
+
+    /* ---- Floating Button ---- */
+    .fab {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      background: linear-gradient(45deg, #ff204e, #ff6699);
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 60px;
+      height: 60px;
+      font-size: 26px;
+      cursor: pointer;
+      box-shadow: 0 0 20px rgba(255, 32, 78, 0.5);
+      transition: 0.3s;
+    }
+    .fab:hover { transform: scale(1.1); }
+
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🎬 BookMyShow Super Admin</h1>
+    <div class="search">
+      <input type="text" placeholder="Search events..." />
+    </div>
+  </header>
+
+  <main>
+    <aside>
+      <h2>Navigation</h2>
+      <nav>
+        <a href="#" class="active">Dashboard</a>
+        <a href="#">Venues</a>
+        <a href="#">Movies</a>
+        <a href="#">Bookings</a>
+        <a href="#">Users</a>
+        <a href="#">Reports</a>
+      </nav>
+    </aside>
+
+    <section class="dashboard">
+      <div class="cards">
+        <div class="card">
+          <h3>Total Revenue</h3>
+          <div class="value">₹12.5 Cr</div>
+        </div>
+        <div class="card">
+          <h3>Active Users</h3>
+          <div class="value">1.2M</div>
+        </div>
+        <div class="card">
+          <h3>Bookings Today</h3>
+          <div class="value">4,280</div>
+        </div>
+        <div class="card">
+          <h3>Movies Running</h3>
+          <div class="value">72</div>
+        </div>
+      </div>
+
+      <div class="chart-box">
+        <h3>Revenue (Last 7 Days)</h3>
+        <canvas id="revenueChart"></canvas>
+      </div>
+
+      <div class="heatmap">
+        <h3>🎟️ Real-Time Venue Occupancy</h3>
+        <div class="venue">
+          <div class="venue-name"><span>PVR Phoenix</span><span id="pvr">0%</span></div>
+          <div class="bar"><div class="fill" id="fill-pvr"></div></div>
+        </div>
+        <div class="venue">
+          <div class="venue-name"><span>INOX City Mall</span><span id="inox">0%</span></div>
+          <div class="bar"><div class="fill" id="fill-inox"></div></div>
+        </div>
+        <div class="venue">
+          <div class="venue-name"><span>Miraj Cinemas</span><span id="miraj">0%</span></div>
+          <div class="bar"><div class="fill" id="fill-miraj"></div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <button class="fab" onclick="alert('Add new event coming soon 🚀')">+</button>
+
+  <script>
+    // Chart.js Revenue Chart
+    const ctx = document.getElementById('revenueChart');
+    new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+        datasets: [{
+          label: 'Revenue (in ₹)',
+          data: [3.2, 2.8, 4.1, 3.6, 5.2, 6.1, 4.9],
+          backgroundColor: ['#ff204e99'],
+          borderRadius: 6
+        }]
+      },
+      options: {
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: '#bbb' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+          y: { ticks: { color: '#bbb' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+        }
+      }
+    });
+
+    // Real-time Venue Occupancy Simulation
+    function updateOccupancy() {
+      const venues = ['pvr', 'inox', 'miraj'];
+      venues.forEach(v => {
+        const percent = Math.floor(Math.random() * 100);
+        document.getElementById(v).innerText = percent + '%';
+        document.getElementById('fill-' + v).style.width = percent + '%';
+      });
+    }
+    setInterval(updateOccupancy, 2000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>FigJam-style — BookMyShow User Flow</title>
+  <style>
+    :root{--bg:#0b1020;--card:#0f1726;--accent:#ff5a5a;--muted:#9fb0d6}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Arial;color:#e8f0ff;background:linear-gradient(180deg,#071327 0%, #041022 100%)}
+    .app{height:100vh;display:flex;flex-direction:column}
+    .topbar{display:flex;align-items:center;gap:12px;padding:12px 18px;background:rgba(255,255,255,0.02);border-bottom:1px solid rgba(255,255,255,0.03)}
+    .logo{font-weight:700;letter-spacing:0.5px}
+    .toolbar{display:flex;gap:8px;margin-left:12px}
+    .btn{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted);padding:8px 10px;border-radius:8px;cursor:pointer}
+    .btn.active{border-color:var(--accent);color:var(--accent)}
+    .container{flex:1;display:flex;gap:12px;padding:14px}
+    .sidebar{width:220px;background:rgba(255,255,255,0.02);border-radius:10px;padding:12px;box-shadow:0 8px 24px rgba(2,8,20,0.6)}
+    .board-wrap{flex:1;position:relative;overflow:hidden;border-radius:10px}
+    .board{position:absolute;left:0;top:0;width:2000px;height:1400px;background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);transform-origin:0 0}
+    .node{position:absolute;min-width:200px;padding:12px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));box-shadow:0 6px 18px rgba(2,6,18,0.6);cursor:grab;border:1px solid rgba(255,255,255,0.04)}
+    .node:active{cursor:grabbing}
+    .node .title{font-weight:700;margin-bottom:6px}
+    .node .desc{font-size:13px;color:var(--muted)}
+    .node .dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:8px}
+
+    .node.customer{border-left:4px solid #3ddc84}
+    .node.merchant{border-left:4px solid #ffcc00}
+
+    /* small helpers */
+    .small{font-size:13px;color:var(--muted)}
+    .list{margin-top:10px}
+    .list button{display:block;width:100%;text-align:left;padding:8px;border-radius:8px;background:transparent;border:1px dashed rgba(255,255,255,0.02);color:var(--muted);margin-bottom:8px}
+
+    /* connector canvas sits on top */
+    svg.connector{position:absolute;left:0;top:0;pointer-events:none;width:100%;height:100%;}
+
+    footer{padding:10px 18px;color:var(--muted);font-size:13px;background:transparent}
+
+    @media (max-width:900px){.sidebar{display:none}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="logo">FigJam • BookMyShow Flow</div>
+      <div class="toolbar">
+        <button class="btn" id="addNode">+ Add Node</button>
+        <button class="btn" id="connectBtn">Connect</button>
+        <button class="btn" id="panBtn">Pan</button>
+        <button class="btn" id="autoLayout">Auto Layout</button>
+        <button class="btn" id="exportBtn">Export PNG</button>
+      </div>
+      <div style="margin-left:auto;" class="small">Tip: Drag nodes, click Connect then click two nodes to link.</div>
+    </div>
+
+    <div class="container">
+      <aside class="sidebar">
+        <div class="small"><strong>Palette</strong></div>
+        <div class="list">
+          <button data-type="customer">Customer Node</button>
+          <button data-type="merchant">Merchant Node</button>
+        </div>
+        <div style="margin-top:12px" class="small"><strong>Sample Nodes</strong></div>
+        <div class="list">
+          <button id="sampleFlow">Load Sample Flow</button>
+        </div>
+      </aside>
+
+      <div class="board-wrap" id="boardWrap">
+        <div class="board" id="board">
+          <!-- SVG connectors -->
+          <svg class="connector" id="svg"></svg>
+
+          <!-- initial nodes will be injected by JS -->
+        </div>
+      </div>
+    </div>
+
+    <footer>Created for you — edit nodes, connect, and export the flow.</footer>
+  </div>
+
+  <script>
+    // Simple FigJam-like board with nodes and SVG connectors
+    const board = document.getElementById('board');
+    const svg = document.getElementById('svg');
+    let mode = 'pan'; // pan | connect | drag
+    let isPanning = false; let panStart = {x:0,y:0};
+    let view = {x:0,y:0,scale:1};
+
+    const state = {nodes: {}, links: []};
+    let nodeIdCounter = 1;
+    let connectStep = null; // store first node id when connecting
+
+    // utilities
+    function createNode({x=100,y=100,title='Node',desc='',type='customer'}){
+      const id = 'n' + (nodeIdCounter++);
+      const el = document.createElement('div');
+      el.className = 'node ' + (type==='merchant'? 'merchant':'customer');
+      el.dataset.id = id;
+      el.style.left = x + 'px'; el.style.top = y + 'px';
+      el.innerHTML = `<div class="title">${title}</div><div class="desc">${desc}</div>`;
+      board.appendChild(el);
+      state.nodes[id] = {id,el,x,y,title,desc,type};
+
+      // events
+      el.addEventListener('pointerdown', (ev)=>{
+        ev.stopPropagation();
+        if(mode === 'connect'){
+          handleConnectClick(id);
+          return;
+        }
+        // start dragging node
+        dragNodeStart(ev, id);
+      });
+
+      return id;
+    }
+
+    // dragging
+    function dragNodeStart(ev, id){
+      const node = state.nodes[id];
+      const el = node.el;
+      el.setPointerCapture(ev.pointerId);
+      const start = {x:ev.clientX, y:ev.clientY, nodeX: node.x, nodeY: node.y};
+      function move(e){
+        const dx = (e.clientX - start.x)/view.scale;
+        const dy = (e.clientY - start.y)/view.scale;
+        node.x = start.nodeX + dx; node.y = start.nodeY + dy;
+        el.style.left = node.x + 'px'; el.style.top = node.y + 'px';
+        requestDraw();
+      }
+      function up(e){
+        el.releasePointerCapture(ev.pointerId);
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+      }
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+    }
+
+    // drawing connectors
+    function requestDraw(){
+      drawConnectors();
+    }
+    function getCenter(node){
+      const el = node.el; const r = el.getBoundingClientRect();
+      const parentR = board.getBoundingClientRect();
+      // coordinates relative to board (taking transform into account)
+      const x = node.x + el.offsetWidth/2;
+      const y = node.y + el.offsetHeight/2;
+      return {x,y};
+    }
+
+    function drawConnectors(){
+      svg.innerHTML = '';
+      // defs arrow
+      const defs = document.createElementNS('http://www.w3.org/2000/svg','defs');
+      defs.innerHTML = '<marker id="arrow" markerWidth="10" markerHeight="10" refX="6" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L0,6 L9,3 z" fill="rgba(255,255,255,0.14)" /></marker>';
+      svg.appendChild(defs);
+
+      state.links.forEach(l => {
+        const from = state.nodes[l.from];
+        const to = state.nodes[l.to];
+        if(!from || !to) return;
+        const A = getCenter(from); const B = getCenter(to);
+        const mx = (A.x + B.x)/2;
+        const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+        path.setAttribute('d', `M ${A.x} ${A.y} C ${mx} ${A.y} ${mx} ${B.y} ${B.x} ${B.y}`);
+        path.setAttribute('stroke','rgba(255,255,255,0.12)'); path.setAttribute('stroke-width','2');
+        path.setAttribute('fill','none'); path.setAttribute('marker-end','url(#arrow)');
+        svg.appendChild(path);
+      });
+    }
+
+    // connect handling
+    function handleConnectClick(id){
+      if(!connectStep){
+        connectStep = id; // select first
+        state.nodes[id].el.style.boxShadow = '0 10px 30px rgba(255,90,90,0.12)';
+      } else if(connectStep === id){
+        // cancel
+        state.nodes[connectStep].el.style.boxShadow = '';
+        connectStep = null;
+      } else {
+        // create link
+        state.links.push({from:connectStep,to:id});
+        state.nodes[connectStep].el.style.boxShadow = '';
+        connectStep = null;
+        requestDraw();
+      }
+    }
+
+    // toolbar actions
+    document.getElementById('addNode').addEventListener('click', ()=>{
+      const id = createNode({x: 220 + Math.random()*400, y: 120 + Math.random()*300, title: 'New Node', desc:'Double-click to edit', type:'customer'});
+      requestDraw();
+    });
+    document.getElementById('connectBtn').addEventListener('click', ()=>{setMode('connect');});
+    document.getElementById('panBtn').addEventListener('click', ()=>{setMode('pan');});
+    document.getElementById('exportBtn').addEventListener('click', exportPNG);
+    document.getElementById('autoLayout').addEventListener('click', autoLayout);
+
+    function setMode(m){
+      mode = m;
+      document.querySelectorAll('.btn').forEach(b=>b.classList.remove('active'));
+      if(m === 'connect') document.getElementById('connectBtn').classList.add('active');
+      if(m === 'pan') document.getElementById('panBtn').classList.add('active');
+    }
+    setMode('pan');
+
+    // pan implementation
+    const boardWrap = document.getElementById('boardWrap');
+    boardWrap.addEventListener('pointerdown', (ev)=>{
+      if(mode !== 'pan') return;
+      isPanning = true; panStart = {x:ev.clientX - view.x, y:ev.clientY - view.y};
+      boardWrap.setPointerCapture(ev.pointerId);
+    });
+    boardWrap.addEventListener('pointermove', (ev)=>{
+      if(!isPanning) return;
+      view.x = ev.clientX - panStart.x; view.y = ev.clientY - panStart.y;
+      applyView();
+    });
+    boardWrap.addEventListener('pointerup', (ev)=>{ isPanning = false; });
+
+    // wheel to zoom
+    boardWrap.addEventListener('wheel', (ev)=>{
+      if(ev.ctrlKey || ev.metaKey){
+        ev.preventDefault();
+        const delta = -ev.deltaY/500;
+        view.scale = Math.min(2, Math.max(0.5, view.scale + delta));
+        applyView();
+      }
+    }, {passive:false});
+
+    function applyView(){
+      board.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
+      requestDraw();
+    }
+
+    // export to PNG (renders board + SVG)
+    function exportPNG(){
+      const rect = board.getBoundingClientRect();
+      // create SVG wrapper
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>`;
+      const svgWrap = document.createElementNS('http://www.w3.org/2000/svg','svg');
+      svgWrap.setAttribute('xmlns','http://www.w3.org/2000/svg');
+      svgWrap.setAttribute('width', rect.width);
+      svgWrap.setAttribute('height', rect.height);
+
+      const fo = document.createElementNS('http://www.w3.org/2000/svg','foreignObject');
+      fo.setAttribute('width','100%'); fo.setAttribute('height','100%');
+      const div = document.createElement('div');
+      div.setAttribute('xmlns','http://www.w3.org/1999/xhtml');
+      div.style.width = rect.width + 'px'; div.style.height = rect.height + 'px';
+      div.style.fontFamily = 'Inter, Arial, sans-serif';
+      // clone nodes HTML (simple)
+      const clone = board.cloneNode(true);
+      // remove svg child to avoid duplicate
+      const nestedSvg = clone.querySelector('.connector'); if(nestedSvg) nestedSvg.remove();
+      div.innerHTML = clone.innerHTML;
+      fo.appendChild(div);
+      svgWrap.appendChild(fo);
+
+      // append connectors
+      const imported = svg.cloneNode(true);
+      imported.removeAttribute('id');
+      svgWrap.appendChild(imported);
+
+      const s = new XMLSerializer().serializeToString(svgWrap);
+      const img = new Image();
+      img.onload = ()=>{
+        const c = document.createElement('canvas'); c.width = rect.width*2; c.height = rect.height*2;
+        const ctx = c.getContext('2d'); ctx.fillStyle = '#071327'; ctx.fillRect(0,0,c.width,c.height);
+        ctx.drawImage(img,0,0,c.width,c.height);
+        const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = 'figjam-bookmyshow-flow.png'; a.click();
+      };
+      img.onerror = ()=>{alert('Export failed in this browser. Try a screenshot.');};
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
+    }
+
+    // sample flow loader
+    document.getElementById('sampleFlow').addEventListener('click', ()=>{
+      loadSampleFlow();
+    });
+    function loadSampleFlow(){
+      // clear
+      board.querySelectorAll('.node').forEach(n=>n.remove()); state.nodes={}; state.links=[]; nodeIdCounter=1;
+      const nodes = [];
+      nodes.push({id:createNode({x:80,y:60,title:'Landing / Home Page',desc:'City selection, Featured shows',type:'customer'})});
+      nodes.push({id:createNode({x:80,y:200,title:'Login / Signup',desc:'OTP / Social login',type:'customer'})});
+      nodes.push({id:createNode({x:80,y:340,title:'Browse Movies / Events',desc:'Filters: language,genre',type:'customer'})});
+      nodes.push({id:createNode({x:80,y:480,title:'Movie / Event Details',desc:'Trailer,ratings,showtimes',type:'customer'})});
+      nodes.push({id:createNode({x:80,y:620,title:'Select Theater & Showtime',desc:'Seat options & pricing',type:'customer'})});
+      nodes.push({id:createNode({x:80,y:760,title:'Seat Selection',desc:'Choose seats (interactive)',type:'customer'})});
+      nodes.push({id:createNode({x:80,y:900,title:'Payment',desc:'Card,UPI,Wallets',type:'customer'})});
+      nodes.push({id:createNode({x:80,y:1040,title:'Booking Confirmation',desc:'E-ticket,QR code',type:'customer'})});
+
+      // merchant nodes
+      const m1 = createNode({x:700,y:120,title:'Merchant Dashboard',desc:'Revenue,shows,bookings',type:'merchant'});
+      const m2 = createNode({x:700,y:300,title:'Add / Manage Shows',desc:'Title,timing,seating',type:'merchant'});
+      const m3 = createNode({x:700,y:520,title:'Manage Bookings',desc:'Live sales & refunds',type:'merchant'});
+      const m4 = createNode({x:700,y:760,title:'Analytics & Reports',desc:'Revenue charts',type:'merchant'});
+
+      // create links
+      state.links.push({from:'n1',to:'n2'}); state.links.push({from:'n2',to:'n3'});
+      state.links.push({from:'n3',to:'n4'}); state.links.push({from:'n4',to:'n5'});
+      state.links.push({from:'n5',to:'n6'}); state.links.push({from:'n6',to:'n7'}); state.links.push({from:'n7',to:'n8'});
+      state.links.push({from:'n5',to:m2}); state.links.push({from:'n7',to:m3});
+      requestDraw();
+      // center view
+      view.x = 40; view.y = -20; view.scale = 1; applyView();
+    }
+
+    // basic auto layout (stack customer nodes vertically on left, merchant on right)
+    function autoLayout(){
+      const customerNodes = Object.values(state.nodes).filter(n=>n.type==='customer');
+      const merchantNodes = Object.values(state.nodes).filter(n=>n.type==='merchant');
+      let y = 40; customerNodes.forEach(n=>{n.x=60; n.y = y; n.el.style.left = n.x+'px'; n.el.style.top = n.y+'px'; y+=140;});
+      y = 60; merchantNodes.forEach(n=>{n.x=700; n.y = y; n.el.style.left = n.x+'px'; n.el.style.top = n.y+'px'; y+=140;});
+      requestDraw();
+    }
+
+    // initialize with sample
+    loadSampleFlow();
+
+    // allow double-click to edit node text
+    board.addEventListener('dblclick', (ev)=>{
+      const nodeEl = ev.target.closest('.node');
+      if(!nodeEl) return;
+      const id = nodeEl.dataset.id; const node = state.nodes[id];
+      const newTitle = prompt('Edit node title', node.title);
+      if(newTitle !== null){ node.title = newTitle; node.el.querySelector('.title').textContent = newTitle; }
+      const newDesc = prompt('Edit node description', node.desc);
+      if(newDesc !== null){ node.desc = newDesc; node.el.querySelector('.desc').textContent = newDesc; }
+      requestDraw();
+    });
+
+  </script>
+</body>
+</html>

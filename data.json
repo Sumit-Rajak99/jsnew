@@ -1,0 +1,48 @@
+{
+  "student": [
+    {
+      "name": "jatin",
+      "contact": 123,
+      "email": "jayya@gmail.com",
+      "age": 45,
+      "city": "bhopal",
+      "id": "4cc9"
+    },
+    {
+      "id": "be12",
+      "name": "raj",
+      "contact": "8798798",
+      "city": "bari",
+      "age": "13",
+      "email": "@sid793_698"
+    },
+    {
+      "id": "215b",
+      "name": "prem raj",
+      "city": "uhoij",
+      "contact": "7899780",
+      "age": "987",
+      "email": "jh@jonkj"
+    },
+    {
+      "id": "4a68",
+      "name": "pooja",
+      "contact": "7898078",
+      "city": "indore",
+      "age": "67",
+      "email": "poja@12"
+    },
+    {
+      "id": "516b",
+      "name": "depika",
+      "email": "dipika@13",
+      "phone": "773734732",
+      "adhar": "79766865",
+      "pickupdate": "2025-10-23",
+      "pickuptime": "14:30",
+      "returndate": "2025-10-25",
+      "returnlocation": "bhopal",
+      "pickuplocation": "bhopal"
+    }
+  ]
+}

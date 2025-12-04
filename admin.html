@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>BookMyShow — Superadmin — Neon Glass UI</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    /* ---- Palette & reset ---- */
+    :root{--bg-1:#05060a;--bg-2:#0f1724;--glass:rgba(255,255,255,0.04);--glass-2:rgba(255,255,255,0.02);--muted:#9aa4b2;--accent:#ff2e2e;--accent-2:#7c5cff;--success:#00d084;--danger:#ff5a5a}
+    *{box-sizing:border-box;margin:0;padding:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial}
+    html,body{height:100%;background:linear-gradient(180deg,var(--bg-1),var(--bg-2));color:#e6eef6}
+
+    /* ---- Layout ---- */
+    .wrap{display:grid;grid-template-columns:280px 1fr;gap:22px;padding:22px;min-height:100vh}
+    @media(max-width:920px){.wrap{grid-template-columns:1fr}.sidebar{position:relative;width:100%;height:auto}}
+
+    /* ---- Sidebar ---- */
+    .sidebar{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:16px;padding:20px;box-shadow:0 10px 40px rgba(2,6,23,0.6);height:calc(100vh - 44px);position:sticky;top:22px}
+    .brand{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+    .logo{width:52px;height:52px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#ff9a9a);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;color:#111}
+    .brand h1{font-size:16px}
+    .muted{color:var(--muted);font-size:13px}
+    nav a{display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;color:var(--muted);text-decoration:none;margin-top:8px;transition:all .18s}
+    nav a.active{background:linear-gradient(90deg,rgba(124,92,255,0.12),rgba(255,46,46,0.06));color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,0.02)}
+
+    /* ---- Main ---- */
+    .main{display:flex;flex-direction:column;gap:18px}
+    .top{display:flex;justify-content:space-between;gap:12px;align-items:center}
+    .search{display:flex;align-items:center;gap:12px;background:var(--glass);padding:10px;border-radius:12px;min-width:360px}
+    .search input{background:transparent;border:0;outline:none;color:inherit;width:100%}
+    .controls{display:flex;align-items:center;gap:12px}
+    .avatar{width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,#7c5cff,#ff6b6b);display:flex;align-items:center;justify-content:center;font-weight:700}
+
+    /* ---- Metrics ---- */
+    .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+    .card{background:linear-gradient(180deg,var(--glass),var(--glass-2));padding:16px;border-radius:12px;border:1px solid rgba(255,255,255,0.03);backdrop-filter:blur(6px);box-shadow:0 8px 30px rgba(2,6,23,0.6)}
+    .card h4{font-size:13px;color:var(--muted);margin-bottom:6px}
+    .card .big{font-size:20px;font-weight:800}
+    .trend{font-size:12px;padding:6px 8px;border-radius:999px}
+    .trend.up{background:rgba(0,208,132,0.12);color:var(--success)}
+    .trend.down{background:rgba(255,90,90,0.08);color:var(--danger)}
+
+    /* ---- Charts & table layout ---- */
+    .workspace{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-top:6px}
+    .chart-card{padding:12px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);}
+    .table-card{padding:12px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);max-height:420px;overflow:auto}
+
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:10px;text-align:left;border-bottom:1px solid rgba(255,255,255,0.03);font-size:13px}
+    th{color:var(--muted);font-weight:600}
+    tr:hover td{background:linear-gradient(90deg, rgba(124,92,255,0.03), rgba(255,46,46,0.02));}
+    .badge{display:inline-block;padding:6px 8px;border-radius:999px;font-weight:700;font-size:12px}
+    .badge.live{background:linear-gradient(90deg,#00d08422,#00d08444);color:var(--success)}
+    .badge.scheduled{background:linear-gradient(90deg,#7c5cff22,#7c5cff44);color:#7c5cff}
+    .badge.cancel{background:linear-gradient(90deg,#ff5a5a22,#ff5a5a44);color:var(--danger)}
+
+    /* ---- Floating controls ---- */
+    .floating{position:fixed;right:28px;bottom:28px;display:flex;flex-direction:column;gap:12px}
+    .fab{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,#7c5cff,#ff4d6d);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;border:none;cursor:pointer;box-shadow:0 10px 30px rgba(124,92,255,0.12)}
+
+    /* ---- small screens ---- */
+    @media(max-width:1100px){.metrics{grid-template-columns:repeat(2,1fr)}.workspace{grid-template-columns:1fr}}
+    @media(max-width:600px){.search{min-width:140px}}
+
+    /* subtle animations */
+    .glow{animation:glow 2.8s infinite}
+    @keyframes glow{0%{box-shadow:0 0 0 rgba(255,255,255,0)}50%{box-shadow:0 0 30px rgba(124,92,255,0.06)}100%{box-shadow:0 0 0 rgba(255,255,255,0)}}
+
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <aside class="sidebar">
+      <div>
+        <div class="brand">
+          <div class="logo">B</div>
+          <div>
+            <div style="font-weight:700">BookMyShow</div>
+            <div class="muted">Superadmin panel</div>
+          </div>
+        </div>
+
+        <nav>
+          <a href="#" class="active">Dashboard</a>
+          <a href="#">Shows</a>
+          <a href="#">Venues</a>
+          <a href="#">Bookings</a>
+          <a href="#">Users</a>
+          <a href="#">Payments</a>
+          <a href="#">Reports</a>
+          <a href="#">Settings</a>
+        </nav>
+      </div>
+
+      <div style="margin-top:18px">
+        <div style="display:flex;gap:8px;align-items:center;justify-content:space-between">
+          <div class="muted">Signed in as</div>
+          <div class="muted" style="font-weight:700">Sumit</div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="top">
+        <div class="search">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <input id="q" placeholder="Search shows, venues, users..." oninput="applySearch()" />
+        </div>
+        <div class="controls">
+          <div class="card" style="padding:8px 12px;border-radius:999px;display:flex;align-items:center;gap:10px">
+            <div style="font-size:13px;color:var(--muted)">Oct 2025</div>
+          </div>
+          <div class="avatar">S</div>
+        </div>
+      </div>
+
+      <section class="metrics">
+        <div class="card">
+          <h4>Total Revenue</h4>
+          <div class="big">₹ 12,48,200</div>
+          <div style="margin-top:8px"><span class="trend up">+8.2%</span> <span class="muted">since last month</span></div>
+        </div>
+
+        <div class="card">
+          <h4>Tickets Sold</h4>
+          <div class="big">1,24,890</div>
+          <div style="margin-top:8px"><span class="trend down">-2.1%</span> <span class="muted">from last week</span></div>
+        </div>
+
+        <div class="card">
+          <h4>Active Venues</h4>
+          <div class="big">58</div>
+          <div style="margin-top:8px"><span class="muted">network wide</span></div>
+        </div>
+
+        <div class="card">
+          <h4>Avg. Rating</h4>
+          <div class="big">4.9 / 5</div>
+          <div style="margin-top:8px"><span class="muted">based on 1.2M reviews</span></div>
+        </div>
+      </section>
+
+      <section class="workspace">
+        <div class="chart-card card">
+          <h4 style="margin-bottom:8px">Revenue — Last 30 days</h4>
+          <canvas id="rev"></canvas>
+          <div style="display:flex;gap:8px;margin-top:10px;align-items:center">
+            <div class="muted">Filter:</div>
+            <button class="trend up" onclick="updateRange('7')">7d</button>
+            <button class="trend up" onclick="updateRange('30')">30d</button>
+            <button class="trend up" onclick="updateRange('90')">90d</button>
+          </div>
+        </div>
+
+        <div class="table-card card">
+          <h4 style="margin-bottom:8px">Top Cities</h4>
+          <canvas id="cities" style="max-height:160px"></canvas>
+
+          <h4 style="margin-top:12px">Upcoming Shows</h4>
+          <table id="showsTbl">
+            <thead><tr><th>Show</th><th>Venue</th><th>Date</th><th>Tickets</th><th>Revenue</th><th>Status</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <div class="floating">
+    <button class="fab glow" title="Add Show" onclick="openModal()">+</button>
+    <button class="fab" title="Export CSV" onclick="exportCSV()">CSV</button>
+  </div>
+
+  <!-- Modal (simple) -->
+  <div id="modal" style="display:none;position:fixed;inset:0;background:rgba(2,6,23,0.6);align-items:center;justify-content:center">
+    <div style="width:720px;background:linear-gradient(180deg, #0b1220, #071023);padding:18px;border-radius:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h3 style="margin:0">Add New Show</h3>
+        <button onclick="closeModal()" style="background:transparent;border:0;color:var(--muted);cursor:pointer">Close</button>
+      </div>
+      <div style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <input id="m_name" placeholder="Show name" />
+        <input id="m_venue" placeholder="Venue" />
+        <input id="m_date" placeholder="YYYY-MM-DD" />
+        <input id="m_tickets" placeholder="Tickets" />
+        <input id="m_revenue" placeholder="Revenue" />
+        <select id="m_status"><option>Scheduled</option><option>Live</option><option>Cancelled</option></select>
+      </div>
+      <div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="trend up" onclick="saveShow()">Save</button></div>
+    </div>
+  </div>
+
+  <script>
+    // Mock data
+    const DATA = {
+      shows:[
+        {id:1,name:'Pathaan: Midnight Show',venue:'PVR Phoenix',date:'2025-10-12',tickets:3200,revenue:125000,status:'Live'},
+        {id:2,name:'Sita Ramam - Premiere',venue:'INOX CityMall',date:'2025-10-20',tickets:2100,revenue:82000,status:'Scheduled'},
+        {id:3,name:'Comedy Night - Zakir',venue:'Shilpakala',date:'2025-10-09',tickets:800,revenue:26000,status:'Cancelled'},
+        {id:4,name:'Rock Concert - The Blanks',venue:'Open Arena',date:'2025-11-08',tickets:5400,revenue:340000,status:'Scheduled'},
+        {id:5,name:'Disney: Kids Premiere',venue:'PVR Phoenix',date:'2025-10-18',tickets:1500,revenue:42000,status:'Live'},
+        {id:6,name:'Indie Film Fest',venue:'Studio 7',date:'2025-10-25',tickets:600,revenue:18000,status:'Scheduled'}
+      ],
+      cities:[{label:'Mumbai',value:42000},{label:'Bengaluru',value:32000},{label:'Hyderabad',value:25000},{label:'Chennai',value:18000},{label:'Delhi',value:15000}]
+    }
+
+    // Render shows table
+    function renderShows(list){
+      const tbody = document.querySelector('#showsTbl tbody'); tbody.innerHTML='';
+      list.forEach(s=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${s.name}</td><td>${s.venue}</td><td>${s.date}</td><td>${s.tickets.toLocaleString()}</td><td>₹ ${s.revenue.toLocaleString()}</td><td>${statusBadge(s.status)}</td>`;
+        tbody.appendChild(tr);
+      });
+    }
+    function statusBadge(s){
+      if(s==='Live') return `<span class="badge live">Live</span>`;
+      if(s==='Scheduled') return `<span class="badge scheduled">Scheduled</span>`;
+      return `<span class="badge cancel">Cancelled</span>`;
+    }
+
+    renderShows(DATA.shows);
+
+    // Charts
+    const revCtx = document.getElementById('rev').getContext('2d');
+    const revChart = new Chart(revCtx,{type:'line',data:{labels:generateLabels(30),datasets:[{label:'Revenue',data:generateRandomSeries(30,10000,120000),tension:0.35,fill:true,backgroundColor:'rgba(124,92,255,0.12)',borderColor:'#7c5cff',pointRadius:3}]},options:{plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#cbd5e1'}},y:{ticks:{color:'#cbd5e1'}}}});
+
+    const cityCtx = document.getElementById('cities').getContext('2d');
+    const cityChart = new Chart(cityCtx,{type:'doughnut',data:{labels:DATA.cities.map(c=>c.label),datasets:[{data:DATA.cities.map(c=>c.value),backgroundColor:['#7c5cff','#ff4d6d','#ff8a5b','#ffd36b','#7ef0d4']}]},options:{plugins:{legend:{position:'bottom',labels:{color:'#cbd5e1'}}}});
+
+    function generateLabels(n){const out=[];for(let i=n;i>0;i--){const d=new Date();d.setDate(d.getDate()-i);out.push((d.getDate())+'/'+(d.getMonth()+1));}return out}
+    function generateRandomSeries(n,min,max){const out=[];for(let i=0;i<n;i++){out.push(Math.floor(Math.random()*(max-min)+min));}return out}
+
+    // Search
+    function applySearch(){const q=document.getElementById('q').value.toLowerCase(); if(!q){renderShows(DATA.shows);return;} const filtered=DATA.shows.filter(s=>s.name.toLowerCase().includes(q)||s.venue.toLowerCase().includes(q)||s.status.toLowerCase().includes(q)); renderShows(filtered);} 
+
+    // Modal interactions
+    function openModal(){document.getElementById('modal').style.display='flex'}
+    function closeModal(){document.getElementById('modal').style.display='none'}
+    function saveShow(){const s={id:Date.now(),name:document.getElementById('m_name').value||'Untitled',venue:document.getElementById('m_venue').value||'Unknown',date:document.getElementById('m_date').value||'2025-10-01',tickets:parseInt(document.getElementById('m_tickets').value)||0,revenue:parseInt(document.getElementById('m_revenue').value)||0,status:document.getElementById('m_status').value};DATA.shows.unshift(s);renderShows(DATA.shows);closeModal();}
+
+    // Export CSV (simple)
+    function exportCSV(){const rows=[['Show','Venue','Date','Tickets','Revenue','Status'],...DATA.shows.map(s=>[s.name,s.venue,s.date,s.tickets,s.revenue,s.status])];const csv=rows.map(r=>r.map(c=>`"${c}"`).join(',')).join('
+');const blob=new Blob([csv],{type:'text/csv'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='shows.csv';a.click();URL.revokeObjectURL(url);} 
+
+    // Quick range update for revChart (demo)
+    function updateRange(r){const n= r==='7'?7:(r==='30'?30:90);revChart.data.labels=generateLabels(n);revChart.data.datasets[0].data=generateRandomSeries(n,8000,140000);revChart.update()}
+
+  </script>
+</body>
+</html>

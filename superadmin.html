@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BookMyShow - Super Admin Dashboard</title>
+  <style>
+    :root {
+      --bg-color: #0e1525;
+      --card-color: #162032;
+      --accent: #ff3b3b;
+      --text: #e8e9eb;
+      --muted: #9aa6b2;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Poppins", sans-serif;
+    }
+
+    body {
+      display: flex;
+      min-height: 100vh;
+      background: var(--bg-color);
+      color: var(--text);
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 250px;
+      background: linear-gradient(180deg, #151c2e, #0e1525);
+      padding: 2rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+      box-shadow: 2px 0 10px rgba(0,0,0,0.3);
+      position: fixed;
+      height: 100%;
+    }
+
+    .logo {
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: var(--accent);
+      text-align: center;
+      letter-spacing: 1px;
+    }
+
+    .nav {
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+    }
+
+    .nav a {
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 1rem;
+      padding: 0.7rem 1rem;
+      border-radius: 8px;
+      transition: 0.3s;
+    }
+
+    .nav a:hover, .nav a.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    /* Main */
+    .main {
+      margin-left: 260px;
+      flex: 1;
+      padding: 2rem;
+      overflow-y: auto;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2rem;
+    }
+
+    .header h1 {
+      font-size: 1.8rem;
+    }
+
+    .header button {
+      background: var(--accent);
+      border: none;
+      color: white;
+      padding: 0.7rem 1.2rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .header button:hover {
+      opacity: 0.8;
+    }
+
+    /* Cards */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .card {
+      background: var(--card-color);
+      padding: 1.5rem;
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+      transition: 0.3s;
+      cursor: pointer;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+      background: #1b273c;
+    }
+
+    .card h2 {
+      font-size: 2rem;
+      color: var(--accent);
+    }
+
+    .card p {
+      color: var(--muted);
+      margin-top: 0.5rem;
+    }
+
+    /* Tables */
+    .table-section {
+      background: var(--card-color);
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+      margin-bottom: 2rem;
+    }
+
+    .table-section h3 {
+      margin-bottom: 1rem;
+      color: var(--accent);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      color: var(--text);
+    }
+
+    th, td {
+      padding: 0.8rem;
+      text-align: left;
+      border-bottom: 1px solid #2c3a57;
+    }
+
+    th {
+      color: var(--muted);
+      text-transform: uppercase;
+      font-size: 0.9rem;
+    }
+
+    @media(max-width: 768px) {
+      .sidebar {
+        width: 70px;
+      }
+      .sidebar .logo, .nav a span {
+        display: none;
+      }
+      .main {
+        margin-left: 80px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="sidebar">
+    <div class="logo">🎟 BMS Admin</div>
+    <div class="nav">
+      <a href="#" class="active">🏠 Dashboard</a>
+      <a href="#">🎬 Movies</a>
+      <a href="#">📅 Shows</a>
+      <a href="#">👥 Users</a>
+      <a href="#">💰 Bookings</a>
+      <a href="#">⚙️ Settings</a>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="header">
+      <h1>Super Admin Dashboard</h1>
+      <button id="refresh">Refresh Stats</button>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <h2 id="usersCount">2,548</h2>
+        <p>Total Users</p>
+      </div>
+      <div class="card">
+        <h2 id="moviesCount">128</h2>
+        <p>Movies Listed</p>
+      </div>
+      <div class="card">
+        <h2 id="bookingsCount">9,432</h2>
+        <p>Total Bookings</p>
+      </div>
+      <div class="card">
+        <h2 id="revenueCount">₹12.4L</h2>
+        <p>Total Revenue</p>
+      </div>
+    </div>
+
+    <div class="table-section">
+      <h3>🎬 Recent Movies</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Genre</th>
+            <th>Language</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Jawan</td><td>Action</td><td>Hindi</td><td>Running</td></tr>
+          <tr><td>Leo</td><td>Thriller</td><td>Tamil</td><td>Coming Soon</td></tr>
+          <tr><td>Avatar 2</td><td>Sci-Fi</td><td>English</td><td>Running</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="table-section">
+      <h3>💰 Recent Bookings</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Movie</th>
+            <th>Tickets</th>
+            <th>Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Rahul Mehta</td><td>Jawan</td><td>3</td><td>₹750</td></tr>
+          <tr><td>Priya Singh</td><td>Leo</td><td>2</td><td>₹480</td></tr>
+          <tr><td>Arjun Patel</td><td>Avatar 2</td><td>4</td><td>₹1,200</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById('refresh').addEventListener('click', () => {
+      const users = Math.floor(Math.random() * 4000 + 1000);
+      const movies = Math.floor(Math.random() * 200 + 50);
+      const bookings = Math.floor(Math.random() * 15000 + 2000);
+      const revenue = (Math.random() * 15 + 5).toFixed(1) + "L";
+
+      document.getElementById('usersCount').innerText = users;
+      document.getElementById('moviesCount').innerText = movies;
+      document.getElementById('bookingsCount').innerText = bookings;
+      document.getElementById('revenueCount').innerText = "₹" + revenue;
+    });
+  </script>
+</body>
+</html>

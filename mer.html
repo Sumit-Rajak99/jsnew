@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BookMyShow Merchant Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            display: flex;
+            min-height: 100vh;
+            background: #f2f3f7;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 250px;
+            background: #1a1a2e;
+            color: #fff;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar h2 {
+            margin-bottom: 30px;
+            color: #ff4c68;
+        }
+
+        .sidebar a {
+            color: #fff;
+            text-decoration: none;
+            margin: 15px 0;
+            font-weight: 500;
+            display: block;
+            transition: 0.3s;
+        }
+
+        .sidebar a:hover {
+            color: #ff4c68;
+        }
+
+        /* Main content */
+        .main {
+            flex: 1;
+            padding: 30px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            color: #333;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            transition: 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .card h3 {
+            color: #555;
+            margin-bottom: 15px;
+        }
+
+        .card p {
+            font-size: 18px;
+            color: #000;
+            font-weight: 600;
+        }
+
+        /* Chart placeholder */
+        .chart {
+            background: #fff;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            height: 300px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #999;
+            font-size: 18px;
+        }
+
+        /* Table */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+        }
+
+        th {
+            background: #ff4c68;
+            color: #fff;
+        }
+
+        tr:nth-child(even) {
+            background: #f2f2f2;
+        }
+
+        tr:hover {
+            background: #ffe3eb;
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <h2>BookMyShow</h2>
+        <a href="#">Dashboard</a>
+        <a href="#">Events</a>
+        <a href="#">Ticket Pricing</a>
+        <a href="#">Demand Insights</a>
+        <a href="#">Settings</a>
+    </div>
+
+    <div class="main">
+        <div class="header">
+            <h1>Merchant Dashboard</h1>
+            <div>Welcome, Merchant!</div>
+        </div>
+
+        <div class="cards">
+            <div class="card">
+                <h3>Total Tickets Sold</h3>
+                <p>1,250</p>
+            </div>
+            <div class="card">
+                <h3>Revenue</h3>
+                <p>$12,500</p>
+            </div>
+            <div class="card">
+                <h3>Upcoming Events</h3>
+                <p>5</p>
+            </div>
+            <div class="card">
+                <h3>High Demand Slots</h3>
+                <p>3</p>
+            </div>
+        </div>
+
+        <div class="chart">📊 Dynamic Pricing Chart</div>
+
+        <h2 style="margin:20px 0;">Upcoming Events</h2>
+        <table>
+            <tr>
+                <th>Event</th>
+                <th>Date</th>
+                <th>Tickets Sold</th>
+                <th>Suggested Price</th>
+            </tr>
+            <tr>
+                <td>Avengers Premiere</td>
+                <td>12-Oct-2025</td>
+                <td>450</td>
+                <td>$15 → $18</td>
+            </tr>
+            <tr>
+                <td>Comedy Night</td>
+                <td>14-Oct-2025</td>
+                <td>120</td>
+                <td>$10 → $8</td>
+            </tr>
+            <tr>
+                <td>Live Concert</td>
+                <td>18-Oct-2025</td>
+                <td>600</td>
+                <td>$20 → $25</td>
+            </tr>
+        </table>
+    </div>
+</body>
+</html>
